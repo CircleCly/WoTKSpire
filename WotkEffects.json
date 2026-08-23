@@ -1,0 +1,12 @@
+{
+  "id": "WotkEffects",
+  "name": "兵贵神速 Ping",
+  "author": "wotk-effects contributors",
+  "description": "在多人战斗的结束回合 Ping 上向所有已安装客户端播放催促语音。",
+  "version": "v0.2.0",
+  "min_game_version": "0.107.0",
+  "has_pck": false,
+  "has_dll": true,
+  "dependencies": [],
+  "affects_gameplay": false
+}

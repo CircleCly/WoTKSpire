@@ -1,0 +1,56 @@
+<Project Sdk="Godot.NET.Sdk/4.5.1" InitialTargets="CheckDependencyPaths">
+  <Import Project="Sts2PathDiscovery.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
+    <NoWarn>$(NoWarn);MSB3270</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(Sts2DataDir)')">
+    <Reference Include="0Harmony">
+      <HintPath>$(Sts2DataDir)/0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="sts2">
+      <HintPath>$(Sts2DataDir)/sts2.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/Audio/end_turn_ping.mp3" />
+    <None Include="WotkEffects.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="project.godot" />
+  </ItemGroup>
+
+  <Target Name="CheckDependencyPaths">
+    <Error Text="Slay the Spire 2 data was not found at '$(Sts2DataDir)'. Copy Directory.Build.props.example to Directory.Build.props and set Sts2Path."
+           Condition="'$(Sts2DataDir)' == '' Or !Exists('$(Sts2DataDir)')" />
+  </Target>
+
+  <Target Name="PackageMod" DependsOnTargets="Build">
+    <PropertyGroup>
+      <ModPackageDir>$(MSBuildProjectDirectory)/artifacts/WotkEffects</ModPackageDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(ModPackageDir)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/WotkEffects.json"
+          DestinationFolder="$(ModPackageDir)" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
+          DestinationFolder="$(ModPackageDir)"
+          Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+  </Target>
+
+  <Target Name="DeployMod" DependsOnTargets="PackageMod">
+    <ItemGroup>
+      <PackagedModFiles Include="$(MSBuildProjectDirectory)/artifacts/WotkEffects/*" />
+    </ItemGroup>
+    <MakeDir Directories="$(ModsPath)/WotkEffects" />
+    <Copy SourceFiles="@(PackagedModFiles)" DestinationFolder="$(ModsPath)/WotkEffects" />
+  </Target>
+</Project>

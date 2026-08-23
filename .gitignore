@@ -1,0 +1,10 @@
+.godot/
+.idea/
+.vs/
+bin/
+obj/
+artifacts/
+publish/
+packages/
+*.user
+Directory.Build.props

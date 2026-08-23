@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <!-- MegaDot is only needed if this project later gains PCK assets. -->
+    <!-- <GodotPath>C:/megadot/MegaDot_v4.5.1-stable_mono_win64.exe</GodotPath> -->
+
+    <!-- Set this when automatic Steam discovery cannot find the game. -->
+    <!-- <Sts2Path>C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2</Sts2Path> -->
+  </PropertyGroup>
+</Project>
