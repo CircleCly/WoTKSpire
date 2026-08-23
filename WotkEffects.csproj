@@ -24,7 +24,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets/Audio/end_turn_ping.mp3" />
+    <EmbeddedResource Include="Assets/Audio/*.mp3" />
+    <EmbeddedResource Include="Assets/Image/**/*.png" />
     <None Include="WotkEffects.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="project.godot" />
   </ItemGroup>
@@ -39,11 +40,9 @@
       <ModPackageDir>$(MSBuildProjectDirectory)/artifacts/WotkEffects</ModPackageDir>
     </PropertyGroup>
     <MakeDir Directories="$(ModPackageDir)" />
+    <Delete Files="$(ModPackageDir)/$(TargetName).pdb" />
     <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/WotkEffects.json"
           DestinationFolder="$(ModPackageDir)" />
-    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
-          DestinationFolder="$(ModPackageDir)"
-          Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
   </Target>
 
   <Target Name="DeployMod" DependsOnTargets="PackageMod">
