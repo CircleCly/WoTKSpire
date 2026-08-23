@@ -13,8 +13,11 @@ internal static class HotkeyIntegration
     internal static readonly StringName FlowerAction = new("wotk_send_flower");
     internal static readonly StringName EggAction = new("wotk_throw_egg");
 
-    private static readonly FieldInfo? KeyboardMapField =
-        AccessTools.Field(typeof(NInputManager), "_keyboardInputMap");
+    private static readonly FieldInfo? MouseKeyboardMapField =
+        AccessTools.Field(typeof(NInputManager), "_mKbInputMap");
+
+    private static readonly FieldInfo? KeyboardOnlyMapField =
+        AccessTools.Field(typeof(NInputManager), "_fKbInputMap");
 
     private static bool _staticRegistrationComplete;
 
@@ -25,17 +28,18 @@ internal static class HotkeyIntegration
             return;
         }
 
-        if (NInputManager.remappableKeyboardInputs is not IList<StringName> inputs)
+        if (NInputManager.remappableMKbInputs is not IList<StringName> mouseKeyboardInputs ||
+            NInputManager.remappableKbOnlyInputs is not IList<StringName> keyboardOnlyInputs)
         {
-            throw new InvalidOperationException("The game's remappable keyboard input collection is no longer mutable.");
+            throw new InvalidOperationException("The game's remappable keyboard input collections are no longer mutable.");
         }
 
-        AddOnce(inputs, FlowerAction);
-        AddOnce(inputs, EggAction);
+        AddOnce(mouseKeyboardInputs, FlowerAction);
+        AddOnce(mouseKeyboardInputs, EggAction);
+        AddOnce(keyboardOnlyInputs, FlowerAction);
+        AddOnce(keyboardOnlyInputs, EggAction);
 
-        var labelField = AccessTools.Field(typeof(NInputSettingsEntry), "_commandToLocTitle");
-        var labels = labelField?.GetValue(null) as IDictionary<StringName, string>
-            ?? throw new MissingFieldException(typeof(NInputSettingsEntry).FullName, "_commandToLocTitle");
+        var labels = NInputSettingsEntry.commandToLocTitle;
 
         // The postfix replaces these with Chinese mod labels. A valid built-in key keeps the
         // original _Ready implementation from failing before the replacement is applied.
@@ -46,18 +50,25 @@ internal static class HotkeyIntegration
 
     internal static bool EnsureRuntimeMappings(NInputManager inputManager)
     {
-        if (KeyboardMapField?.GetValue(inputManager) is not Dictionary<StringName, Key> keyboardMap ||
-            !keyboardMap.ContainsKey(MegaInput.accept))
+        if (MouseKeyboardMapField?.GetValue(inputManager) is not Dictionary<StringName, Key> mouseKeyboardMap ||
+            KeyboardOnlyMapField?.GetValue(inputManager) is not Dictionary<StringName, Key> keyboardOnlyMap ||
+            mouseKeyboardMap.Count == 0 || keyboardOnlyMap.Count == 0)
         {
             return false;
         }
 
         var changed = false;
-        changed |= AddRuntimeMapping(keyboardMap, FlowerAction, Key.F);
-        changed |= AddRuntimeMapping(keyboardMap, EggAction, Key.G);
+        changed |= AddRuntimeMapping(mouseKeyboardMap, SaveManager.Instance.SettingsSave.KeyboardMapping,
+            FlowerAction, Key.F);
+        changed |= AddRuntimeMapping(mouseKeyboardMap, SaveManager.Instance.SettingsSave.KeyboardMapping,
+            EggAction, Key.G);
+        changed |= AddRuntimeMapping(keyboardOnlyMap, SaveManager.Instance.SettingsSave.KbOnlyMapping,
+            FlowerAction, Key.F);
+        changed |= AddRuntimeMapping(keyboardOnlyMap, SaveManager.Instance.SettingsSave.KbOnlyMapping,
+            EggAction, Key.G);
         if (changed)
         {
-            SaveCurrentMappings(keyboardMap);
+            SaveCurrentMappings(mouseKeyboardMap, keyboardOnlyMap);
         }
 
         return true;
@@ -65,14 +76,17 @@ internal static class HotkeyIntegration
 
     internal static void RestoreCustomDefaults(NInputManager inputManager)
     {
-        if (KeyboardMapField?.GetValue(inputManager) is not Dictionary<StringName, Key> keyboardMap)
+        if (MouseKeyboardMapField?.GetValue(inputManager) is not Dictionary<StringName, Key> mouseKeyboardMap ||
+            KeyboardOnlyMapField?.GetValue(inputManager) is not Dictionary<StringName, Key> keyboardOnlyMap)
         {
             return;
         }
 
-        keyboardMap[FlowerAction] = Key.F;
-        keyboardMap[EggAction] = Key.G;
-        SaveCurrentMappings(keyboardMap);
+        mouseKeyboardMap[FlowerAction] = Key.F;
+        mouseKeyboardMap[EggAction] = Key.G;
+        keyboardOnlyMap[FlowerAction] = Key.F;
+        keyboardOnlyMap[EggAction] = Key.G;
+        SaveCurrentMappings(mouseKeyboardMap, keyboardOnlyMap);
         inputManager.EmitSignal(NInputManager.SignalName.InputRebound);
     }
 
@@ -94,14 +108,17 @@ internal static class HotkeyIntegration
         }
     }
 
-    private static bool AddRuntimeMapping(Dictionary<StringName, Key> keyboardMap, StringName action, Key defaultKey)
+    private static bool AddRuntimeMapping(
+        Dictionary<StringName, Key> keyboardMap,
+        Dictionary<string, string> savedMappings,
+        StringName action,
+        Key defaultKey)
     {
         if (keyboardMap.ContainsKey(action))
         {
             return false;
         }
 
-        var savedMappings = SaveManager.Instance.SettingsSave.KeyboardMapping;
         if (savedMappings.TryGetValue(action.ToString(), out var savedKey) &&
             Enum.TryParse<Key>(savedKey, out var parsedKey))
         {
@@ -115,11 +132,17 @@ internal static class HotkeyIntegration
         return true;
     }
 
-    private static void SaveCurrentMappings(Dictionary<StringName, Key> keyboardMap)
+    private static void SaveCurrentMappings(
+        Dictionary<StringName, Key> mouseKeyboardMap,
+        Dictionary<StringName, Key> keyboardOnlyMap)
     {
-        var savedMappings = SaveManager.Instance.SettingsSave.KeyboardMapping;
-        savedMappings[FlowerAction.ToString()] = keyboardMap[FlowerAction].ToString();
-        savedMappings[EggAction.ToString()] = keyboardMap[EggAction].ToString();
+        var mouseKeyboardMappings = SaveManager.Instance.SettingsSave.KeyboardMapping;
+        mouseKeyboardMappings[FlowerAction.ToString()] = mouseKeyboardMap[FlowerAction].ToString();
+        mouseKeyboardMappings[EggAction.ToString()] = mouseKeyboardMap[EggAction].ToString();
+
+        var keyboardOnlyMappings = SaveManager.Instance.SettingsSave.KbOnlyMapping;
+        keyboardOnlyMappings[FlowerAction.ToString()] = keyboardOnlyMap[FlowerAction].ToString();
+        keyboardOnlyMappings[EggAction.ToString()] = keyboardOnlyMap[EggAction].ToString();
         SaveManager.Instance.SaveSettings();
     }
 

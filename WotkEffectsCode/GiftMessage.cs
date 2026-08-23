@@ -35,6 +35,8 @@ internal struct GiftMessage : INetMessage, IPacketSerializable
 
     public LogLevel LogLevel => LogLevel.VeryDebug;
 
+    public bool ShouldBuffer => true;
+
     public void Serialize(PacketWriter writer)
     {
         writer.WriteByte((byte)Action, 1);

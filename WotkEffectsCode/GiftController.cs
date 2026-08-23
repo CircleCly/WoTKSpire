@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Multiplayer.Game.PeerInput;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Debug;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -14,13 +15,15 @@ namespace WotkEffects.WotkEffectsCode;
 
 internal sealed partial class GiftController : Control
 {
-    private const ulong CooldownMilliseconds = 1000;
+    private const ulong CooldownMilliseconds = 200;
 
     private readonly Dictionary<ulong, ulong> _lastReceivedAt = [];
 
     private VBoxContainer _dock = null!;
     private Button _flowerButton = null!;
     private Button _eggButton = null!;
+    private Label _flowerHotkeyLabel = null!;
+    private Label _eggHotkeyLabel = null!;
     private TargetSelectionOverlay _selectionOverlay = null!;
     private TextureRect _selectionCursor = null!;
 
@@ -28,7 +31,6 @@ internal sealed partial class GiftController : Control
     private INetGameService? _netService;
     private ulong _nextLocalSendAt;
     private bool _inputMappingsReady;
-    private bool _hotkeysBound;
 
     public override void _Ready()
     {
@@ -46,12 +48,6 @@ internal sealed partial class GiftController : Control
     {
         CancelSelection();
         UnbindNetworking();
-
-        if (_hotkeysBound && NHotkeyManager.Instance is { } hotkeyManager)
-        {
-            hotkeyManager.RemoveHotkeyPressedBinding(HotkeyIntegration.FlowerAction, BeginFlowerSelection);
-            hotkeyManager.RemoveHotkeyPressedBinding(HotkeyIntegration.EggAction, BeginEggSelection);
-        }
     }
 
     public override void _Process(double delta)
@@ -69,6 +65,12 @@ internal sealed partial class GiftController : Control
 
     public override void _Input(InputEvent inputEvent)
     {
+        if (TryHandleHotkey(inputEvent))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (!_pendingAction.HasValue)
         {
             return;
@@ -92,7 +94,7 @@ internal sealed partial class GiftController : Control
             AnchorBottom = 0.5f,
             OffsetLeft = 10f,
             OffsetTop = -57f,
-            OffsetRight = 62f,
+            OffsetRight = 118f,
             OffsetBottom = 57f,
             MouseFilter = MouseFilterEnum.Pass,
             Modulate = new Color(1f, 1f, 1f, 0.78f),
@@ -101,12 +103,43 @@ internal sealed partial class GiftController : Control
         _dock.AddThemeConstantOverride("separation", 8);
         AddChild(_dock);
 
-        _flowerButton = CreateActionButton(GiftAction.Flower, "送花");
-        _eggButton = CreateActionButton(GiftAction.Egg, "砸蛋");
+        var flowerRow = CreateActionRow(GiftAction.Flower, "送花", out _flowerButton, out _flowerHotkeyLabel);
+        var eggRow = CreateActionRow(GiftAction.Egg, "砸蛋", out _eggButton, out _eggHotkeyLabel);
         _flowerButton.Pressed += BeginFlowerSelection;
         _eggButton.Pressed += BeginEggSelection;
-        _dock.AddChild(_flowerButton);
-        _dock.AddChild(_eggButton);
+        _dock.AddChild(flowerRow);
+        _dock.AddChild(eggRow);
+    }
+
+    private static HBoxContainer CreateActionRow(
+        GiftAction action,
+        string tooltip,
+        out Button button,
+        out Label hotkeyLabel)
+    {
+        var row = new HBoxContainer
+        {
+            Name = action == GiftAction.Flower ? "SendFlowerRow" : "ThrowEggRow",
+            MouseFilter = MouseFilterEnum.Pass
+        };
+        row.AddThemeConstantOverride("separation", 6);
+
+        button = CreateActionButton(action, tooltip);
+        hotkeyLabel = new Label
+        {
+            Name = action == GiftAction.Flower ? "FlowerHotkeyLabel" : "EggHotkeyLabel",
+            Text = action == GiftAction.Flower ? "[F]" : "[G]",
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Modulate = new Color(1f, 1f, 1f, 0.9f)
+        };
+        hotkeyLabel.AddThemeFontSizeOverride("font_size", 18);
+        hotkeyLabel.AddThemeConstantOverride("outline_size", 4);
+        hotkeyLabel.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.8f));
+
+        row.AddChild(button);
+        row.AddChild(hotkeyLabel);
+        return row;
     }
 
     private static Button CreateActionButton(GiftAction action, string tooltip)
@@ -155,23 +188,53 @@ internal sealed partial class GiftController : Control
             _inputMappingsReady = HotkeyIntegration.EnsureRuntimeMappings(inputManager);
         }
 
-        if (!_hotkeysBound && _inputMappingsReady && NHotkeyManager.Instance is { } hotkeyManager)
-        {
-            hotkeyManager.PushHotkeyPressedBinding(HotkeyIntegration.FlowerAction, BeginFlowerSelection);
-            hotkeyManager.PushHotkeyPressedBinding(HotkeyIntegration.EggAction, BeginEggSelection);
-            _hotkeysBound = true;
-        }
-
         if (_inputMappingsReady && inputManager is not null)
         {
-            _flowerButton.TooltipText = FormatTooltip("送花", inputManager.GetShortcutKey(HotkeyIntegration.FlowerAction));
-            _eggButton.TooltipText = FormatTooltip("砸蛋", inputManager.GetShortcutKey(HotkeyIntegration.EggAction));
+            var flowerKey = inputManager.GetCurrentHotkey(HotkeyIntegration.FlowerAction);
+            var eggKey = inputManager.GetCurrentHotkey(HotkeyIntegration.EggAction);
+            _flowerButton.TooltipText = FormatTooltip("送花", flowerKey);
+            _eggButton.TooltipText = FormatTooltip("砸蛋", eggKey);
+            _flowerHotkeyLabel.Text = FormatHotkeyLabel(flowerKey);
+            _eggHotkeyLabel.Text = FormatHotkeyLabel(eggKey);
         }
     }
 
     private static string FormatTooltip(string action, Key key)
     {
         return key == Key.None ? action : $"{action}（{key}）";
+    }
+
+    private static string FormatHotkeyLabel(Key key)
+    {
+        return key == Key.None ? "[—]" : $"[{key}]";
+    }
+
+    private bool TryHandleHotkey(InputEvent inputEvent)
+    {
+        if (inputEvent is not InputEventKey keyEvent || !keyEvent.Pressed || keyEvent.Echo ||
+            !_inputMappingsReady || !CanActivate() || NDevConsole.IsConsoleVisible ||
+            Time.GetTicksMsec() < _nextLocalSendAt || NInputManager.Instance is not { } inputManager)
+        {
+            return false;
+        }
+
+        GiftAction? action = null;
+        if (keyEvent.Keycode == inputManager.GetCurrentHotkey(HotkeyIntegration.FlowerAction))
+        {
+            action = GiftAction.Flower;
+        }
+        else if (keyEvent.Keycode == inputManager.GetCurrentHotkey(HotkeyIntegration.EggAction))
+        {
+            action = GiftAction.Egg;
+        }
+
+        if (!action.HasValue)
+        {
+            return false;
+        }
+
+        SendAtPosition(action.Value, GetViewport().GetMousePosition());
+        return true;
     }
 
     private void UpdateNetworkingBinding()
@@ -316,7 +379,11 @@ internal sealed partial class GiftController : Control
             return;
         }
 
-        var mousePosition = GetViewport().GetMousePosition();
+        SendAtPosition(_pendingAction.Value, GetViewport().GetMousePosition());
+    }
+
+    private void SendAtPosition(GiftAction action, Vector2 mousePosition)
+    {
         if (TryResolvePlayerAt(mousePosition, out var playerId, out var isSelf))
         {
             if (isSelf)
@@ -326,7 +393,7 @@ internal sealed partial class GiftController : Control
 
             CommitSelection(new GiftMessage
             {
-                Action = _pendingAction.Value,
+                Action = action,
                 AudioVariant = (byte)Random.Shared.Next(2),
                 TargetKind = GiftTargetKind.Player,
                 TargetPlayerId = playerId,
@@ -343,7 +410,7 @@ internal sealed partial class GiftController : Control
         }
         CommitSelection(new GiftMessage
         {
-            Action = _pendingAction.Value,
+            Action = action,
             AudioVariant = (byte)Random.Shared.Next(2),
             TargetKind = GiftTargetKind.ScreenPosition,
             NormalizedPosition = NetCursorHelper.GetNormalizedPosition(mousePosition, reactionContainer),
