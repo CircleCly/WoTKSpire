@@ -45,6 +45,11 @@ internal static class GiftAssets
 
     internal static void PlayAudio(GiftAction action, byte variant)
     {
+        if (!WotkEffectsConfig.GiftAudioEnabled)
+        {
+            return;
+        }
+
         var streams = action == GiftAction.Flower ? FlowerAudio : EggAudio;
         if (streams.Count == 0)
         {

@@ -6,5 +6,9 @@ obj/
 artifacts/
 publish/
 packages/
+tools/
+workshop/content/
+workshop/mod_id.txt
+workshop/mod-uploader.log
 *.user
 Directory.Build.props

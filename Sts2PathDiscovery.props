@@ -27,4 +27,12 @@
     <Sts2DataDir>$(Sts2Path)/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_x86_64</Sts2DataDir>
     <ModsPath>$(Sts2Path)/SlayTheSpire2.app/Contents/MacOS/mods</ModsPath>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <BaseLibPath Condition="'$(BaseLibPath)' == '' And '$(BASELIB_DLL)' != ''">$(BASELIB_DLL)</BaseLibPath>
+    <BaseLibPath Condition="'$(BaseLibPath)' == '' And Exists('$(ModsPath)/BaseLib/BaseLib.dll')">$(ModsPath)/BaseLib/BaseLib.dll</BaseLibPath>
+    <BaseLibPath Condition="'$(BaseLibPath)' == '' And Exists('$(ModsPath)/BaseLib.dll')">$(ModsPath)/BaseLib.dll</BaseLibPath>
+    <WorkshopBaseLibPath>$(Sts2Path)/../../workshop/content/2868840/3737335127/BaseLib/BaseLib.dll</WorkshopBaseLibPath>
+    <BaseLibPath Condition="'$(BaseLibPath)' == '' And Exists('$(WorkshopBaseLibPath)')">$(WorkshopBaseLibPath)</BaseLibPath>
+  </PropertyGroup>
 </Project>

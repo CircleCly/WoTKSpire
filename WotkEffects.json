@@ -3,10 +3,15 @@
   "name": "三国杀快捷效果",
   "author": "wotk-effects contributors",
   "description": "增加结束回合催促语音，以及可联机同步的送花和砸蛋快捷消息。",
-  "version": "v0.3.0",
+  "version": "v0.4.0",
   "min_game_version": "0.111.0",
   "has_pck": false,
   "has_dll": true,
-  "dependencies": [],
+  "dependencies": [
+    {
+      "id": "BaseLib",
+      "min_version": "v3.4.5"
+    }
+  ],
   "affects_gameplay": true
 }

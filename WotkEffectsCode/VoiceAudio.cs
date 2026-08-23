@@ -25,6 +25,11 @@ internal static class VoiceAudio
 
     internal static void Play()
     {
+        if (!WotkEffectsConfig.EndTurnPingVoiceEnabled)
+        {
+            return;
+        }
+
         if (_voice is null)
         {
             MainFile.Logger.Error("The ping voice asset was not loaded.");

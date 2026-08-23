@@ -1,5 +1,7 @@
 # 三国杀快捷效果（WotkEffects）
 
+![Steam Workshop 封面](workshop/image.png)
+
 适配《杀戮尖塔 2》v0.111.0 测试版的 Godot/.NET 模组，包含以下功能：
 
 - 多人战斗结束回合 Ping 播放“能不能快点啊，兵贵神速啊”。
@@ -19,7 +21,16 @@
 
 快捷键可在游戏的 **设置 → 输入** 页面重新绑定。绑定会随游戏设置保存，“恢复默认”会还原为 `F` 和 `G`。
 
-每位发送者共用 200 毫秒冷却。输入文字、打开暂停/设置窗口、画面转场或游戏原有目标选择期间不会触发快捷消息。
+## 模组设置
+
+安装 BaseLib v3.4.5 或更高版本后，可以在游戏的 **设置 → 模组设置 → 三国杀快捷效果** 中调整：
+
+- 是否播放送花和砸蛋音效。
+- 是否显示送花和砸蛋视觉效果。
+- 是否播放结束回合 Ping 的催促语音。
+- 快捷效果防刷屏间隔：`0–5000ms`，步进 `25ms`，默认 `200ms`。
+
+配置按玩家分别保存在游戏用户数据目录的 `mod_configs/WotkEffects.cfg`，修改后立即影响当前客户端。输入文字、打开暂停/设置窗口、画面转场或游戏原有目标选择期间不会触发快捷消息。
 
 ## 多人同步
 
@@ -48,9 +59,10 @@
 
 - .NET SDK 9.0+
 - Slay the Spire 2 v0.111.0
+- BaseLib v3.4.5+
 - MegaDot / Godot.NET SDK 4.5.1
 
-如果游戏不在 Steam 默认目录，复制 `Directory.Build.props.example` 为被 Git 忽略的 `Directory.Build.props`，填写 `Sts2Path`。也可以设置 `STS2_INSTALL_DIR` 环境变量或传入 `/p:Sts2Path=...`。
+如果游戏不在 Steam 默认目录，复制 `Directory.Build.props.example` 为被 Git 忽略的 `Directory.Build.props`，填写 `Sts2Path`。也可以设置 `STS2_INSTALL_DIR` 环境变量或传入 `/p:Sts2Path=...`。构建会自动查找游戏 `mods` 目录或 Steam Workshop 中的 BaseLib；必要时可设置 `BASELIB_DLL` 或 `BaseLibPath`。
 
 ```bash
 dotnet build WotkEffects.sln -c Release
@@ -63,7 +75,25 @@ dotnet build WotkEffects.csproj -c Release -t:PackageMod
 dotnet build WotkEffects.csproj -c Release -t:DeployMod
 ```
 
-仓库中的 `tools/build-and-install.sh` 是本地辅助脚本，不属于重建模组所需的最小源码集合。
+安装辅助脚本和 Mod Uploader 可执行文件不属于重建模组所需的最小源码集合，因此不纳入仓库。
+
+## Steam 创意工坊
+
+仓库中的 `workshop/` 是官方 Mod Uploader 可直接使用的工作区。执行以下命令会将 DLL 和 manifest 放入被 Git 忽略的 `workshop/content/`：
+
+```bash
+dotnet build WotkEffects.csproj -c Release -t:PackageWorkshop
+```
+
+如果自动发现到了旧的 Steam 安装记录，请像普通构建一样通过 `Directory.Build.props`、`STS2_INSTALL_DIR` 或 `/p:Sts2Path=...` 指定当前游戏目录。
+
+保持 Steam 客户端开启并登录，然后使用 Mega Crit 官方 Mod Uploader 上传：
+
+```bash
+ModUploader.exe upload -w "<本仓库绝对路径>/workshop"
+```
+
+首次上传默认设为私密，确认依赖、说明、封面与实际游戏效果后再在 `workshop/workshop.json` 中改为 `public`。详细检查清单见 [`workshop/README.md`](workshop/README.md)。
 
 ## 兼容性说明
 

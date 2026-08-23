@@ -15,10 +15,6 @@ namespace WotkEffects.WotkEffectsCode;
 
 internal sealed partial class GiftController : Control
 {
-    private const ulong CooldownMilliseconds = 200;
-
-    private readonly Dictionary<ulong, ulong> _lastReceivedAt = [];
-
     private VBoxContainer _dock = null!;
     private Button _flowerButton = null!;
     private Button _eggButton = null!;
@@ -29,7 +25,8 @@ internal sealed partial class GiftController : Control
 
     private GiftAction? _pendingAction;
     private INetGameService? _netService;
-    private ulong _nextLocalSendAt;
+    private ulong _lastLocalSendAt;
+    private bool _hasSentLocally;
     private bool _inputMappingsReady;
 
     public override void _Ready()
@@ -213,7 +210,7 @@ internal sealed partial class GiftController : Control
     {
         if (inputEvent is not InputEventKey keyEvent || !keyEvent.Pressed || keyEvent.Echo ||
             !_inputMappingsReady || !CanActivate() || NDevConsole.IsConsoleVisible ||
-            Time.GetTicksMsec() < _nextLocalSendAt || NInputManager.Instance is not { } inputManager)
+            IsLocalCooldownActive(Time.GetTicksMsec()) || NInputManager.Instance is not { } inputManager)
         {
             return false;
         }
@@ -258,7 +255,6 @@ internal sealed partial class GiftController : Control
 
         current.RegisterMessageHandler<GiftMessage>(HandleGiftMessage);
         _netService = current;
-        _lastReceivedAt.Clear();
     }
 
     private void UnbindNetworking()
@@ -278,7 +274,6 @@ internal sealed partial class GiftController : Control
         }
 
         _netService = null;
-        _lastReceivedAt.Clear();
     }
 
     private void UpdateAvailability()
@@ -335,7 +330,7 @@ internal sealed partial class GiftController : Control
 
     private void BeginSelection(GiftAction action)
     {
-        if (!CanActivate() || Time.GetTicksMsec() < _nextLocalSendAt)
+        if (!CanActivate() || IsLocalCooldownActive(Time.GetTicksMsec()))
         {
             return;
         }
@@ -421,13 +416,14 @@ internal sealed partial class GiftController : Control
     private void CommitSelection(GiftMessage message)
     {
         var now = Time.GetTicksMsec();
-        if (now < _nextLocalSendAt)
+        if (IsLocalCooldownActive(now))
         {
             CancelSelection();
             return;
         }
 
-        _nextLocalSendAt = now + CooldownMilliseconds;
+        _lastLocalSendAt = now;
+        _hasSentLocally = true;
         CancelSelection();
         PlayMessage(message, _netService?.NetId ?? 0, isLocal: true);
 
@@ -453,26 +449,23 @@ internal sealed partial class GiftController : Control
             return;
         }
 
-        var now = Time.GetTicksMsec();
-        if (_lastReceivedAt.TryGetValue(senderId, out var lastReceivedAt) &&
-            now - lastReceivedAt < CooldownMilliseconds)
-        {
-            return;
-        }
-
-        _lastReceivedAt[senderId] = now;
         PlayMessage(message, senderId, isLocal: false);
     }
 
     private void PlayMessage(GiftMessage message, ulong senderId, bool isLocal)
     {
+        GiftAssets.PlayAudio(message.Action, message.AudioVariant);
+
+        if (!WotkEffectsConfig.GiftVisualEffectsEnabled)
+        {
+            return;
+        }
+
         var reactionContainer = NGame.Instance?.ReactionContainer;
         if (reactionContainer is null)
         {
             return;
         }
-
-        GiftAssets.PlayAudio(message.Action, message.AudioVariant);
 
         var start = isLocal ? GetDockCenter() : ResolvePlayerPosition(senderId) ?? GetFallbackPosition();
         Vector2 target;
@@ -494,6 +487,12 @@ internal sealed partial class GiftController : Control
         }
 
         GiftEffect.Spawn(reactionContainer, message.Action, start, target, compact);
+    }
+
+    private bool IsLocalCooldownActive(ulong now)
+    {
+        return _hasSentLocally &&
+            now - _lastLocalSendAt < WotkEffectsConfig.CooldownMilliseconds;
     }
 
     private bool TryResolvePlayerAt(Vector2 screenPosition, out ulong playerId, out bool isSelf)

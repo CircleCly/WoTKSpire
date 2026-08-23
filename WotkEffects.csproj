@@ -21,6 +21,10 @@
       <HintPath>$(Sts2DataDir)/sts2.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="BaseLib" Condition="Exists('$(BaseLibPath)')">
+      <HintPath>$(BaseLibPath)</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +37,8 @@
   <Target Name="CheckDependencyPaths">
     <Error Text="Slay the Spire 2 data was not found at '$(Sts2DataDir)'. Copy Directory.Build.props.example to Directory.Build.props and set Sts2Path."
            Condition="'$(Sts2DataDir)' == '' Or !Exists('$(Sts2DataDir)')" />
+    <Error Text="BaseLib.dll was not found. Install BaseLib from Steam Workshop, set BASELIB_DLL, or set BaseLibPath in Directory.Build.props."
+           Condition="'$(BaseLibPath)' == '' Or !Exists('$(BaseLibPath)')" />
   </Target>
 
   <Target Name="PackageMod" DependsOnTargets="Build">
@@ -51,5 +57,16 @@
     </ItemGroup>
     <MakeDir Directories="$(ModsPath)/WotkEffects" />
     <Copy SourceFiles="@(PackagedModFiles)" DestinationFolder="$(ModsPath)/WotkEffects" />
+  </Target>
+
+  <Target Name="PackageWorkshop" DependsOnTargets="PackageMod">
+    <PropertyGroup>
+      <WorkshopContentDir>$(MSBuildProjectDirectory)/workshop/content</WorkshopContentDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <WorkshopModFiles Include="$(MSBuildProjectDirectory)/artifacts/WotkEffects/*" />
+    </ItemGroup>
+    <MakeDir Directories="$(WorkshopContentDir)" />
+    <Copy SourceFiles="@(WorkshopModFiles)" DestinationFolder="$(WorkshopContentDir)" />
   </Target>
 </Project>

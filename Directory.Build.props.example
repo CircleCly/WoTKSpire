@@ -5,5 +5,8 @@
 
     <!-- Set this when automatic Steam discovery cannot find the game. -->
     <!-- <Sts2Path>C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2</Sts2Path> -->
+
+    <!-- Optional override when BaseLib is not installed in the game mods folder or Steam Workshop. -->
+    <!-- <BaseLibPath>C:/path/to/BaseLib.dll</BaseLibPath> -->
   </PropertyGroup>
 </Project>

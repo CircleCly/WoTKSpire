@@ -1,4 +1,5 @@
 using System.Reflection;
+using BaseLib.Config;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
@@ -21,6 +22,7 @@ public partial class MainFile : Node
     {
         try
         {
+            ModConfigRegistry.Register(ModId, new WotkEffectsConfig());
             VoiceAudio.LoadEmbeddedStream(Assembly.GetExecutingAssembly());
             GiftAssets.Load(Assembly.GetExecutingAssembly());
             HotkeyIntegration.RegisterStaticInputs();
