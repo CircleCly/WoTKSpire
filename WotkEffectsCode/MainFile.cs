@@ -49,7 +49,7 @@ public partial class MainFile : Node
                 Callable.From(() => GameUiPatches.AfterGameReady(game)).CallDeferred();
             }
 
-            Logger.Info("Loaded end-turn ping voice and gift reaction features.");
+            Logger.Info("Loaded end-turn ping voice and four synchronized gift reaction features.");
         }
         catch (Exception exception)
         {

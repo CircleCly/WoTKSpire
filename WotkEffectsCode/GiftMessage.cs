@@ -8,8 +8,10 @@ namespace WotkEffects.WotkEffectsCode;
 
 internal enum GiftAction : byte
 {
-    Flower,
-    Egg
+    Flower = 0,
+    Egg = 1,
+    Wine = 2,
+    Shoe = 3
 }
 
 internal enum GiftTargetKind : byte
@@ -23,7 +25,7 @@ internal struct GiftMessage : INetMessage, IPacketSerializable
     private static readonly QuantizeParams PositionQuantization = new(-3f, 3f, 16);
 
     internal GiftAction Action;
-    internal byte AudioVariant;
+    internal byte EffectSeed;
     internal GiftTargetKind TargetKind;
     internal ulong TargetPlayerId;
     internal Vector2 NormalizedPosition;
@@ -39,8 +41,8 @@ internal struct GiftMessage : INetMessage, IPacketSerializable
 
     public void Serialize(PacketWriter writer)
     {
-        writer.WriteByte((byte)Action, 1);
-        writer.WriteByte(AudioVariant, 1);
+        writer.WriteByte((byte)Action, 2);
+        writer.WriteByte(EffectSeed, 8);
         writer.WriteByte((byte)TargetKind, 1);
         writer.WriteByte((byte)SourceScreen, 8);
 
@@ -56,8 +58,8 @@ internal struct GiftMessage : INetMessage, IPacketSerializable
 
     public void Deserialize(PacketReader reader)
     {
-        Action = (GiftAction)reader.ReadByte(1);
-        AudioVariant = reader.ReadByte(1);
+        Action = (GiftAction)reader.ReadByte(2);
+        EffectSeed = reader.ReadByte();
         TargetKind = (GiftTargetKind)reader.ReadByte(1);
         SourceScreen = (NetScreenType)reader.ReadByte();
 

@@ -4,67 +4,109 @@ using MegaCrit.Sts2.Core.Nodes;
 
 namespace WotkEffects.WotkEffectsCode;
 
+internal enum GiftAudioCue : byte
+{
+    FlowerImpact,
+    EggImpact,
+    WinePrelude,
+    WineFinale,
+    ShoeLaunch,
+    ShoeImpact
+}
+
 internal static class GiftAssets
 {
     private const string ResourcePrefix = "WotkEffects.Assets";
-
     private static readonly List<AudioStreamPlayer> AudioPlayers = [];
 
     internal static Texture2D FlowerIcon { get; private set; } = null!;
     internal static Texture2D EggIcon { get; private set; } = null!;
+    internal static Texture2D WineIcon { get; private set; } = null!;
+    internal static Texture2D ShoeIcon { get; private set; } = null!;
     internal static Texture2D FlowerStar { get; private set; } = null!;
+    internal static Texture2D WineRose { get; private set; } = null!;
+    internal static Texture2D WineJugSecondary { get; private set; } = null!;
+    internal static Texture2D ShoeEgg { get; private set; } = null!;
+    internal static Texture2D ShoeSecondary { get; private set; } = null!;
     internal static IReadOnlyList<Texture2D> FlowerFrames { get; private set; } = [];
     internal static IReadOnlyList<Texture2D> EggFrames { get; private set; } = [];
+    internal static IReadOnlyList<Texture2D> WineBurstFrames { get; private set; } = [];
+    internal static IReadOnlyList<Texture2D> ShoeBreakFrames { get; private set; } = [];
+    internal static IReadOnlyList<Texture2D> HitFrames { get; private set; } = [];
 
     private static IReadOnlyList<AudioStreamMP3> FlowerAudio { get; set; } = [];
     private static IReadOnlyList<AudioStreamMP3> EggAudio { get; set; } = [];
+    private static IReadOnlyList<AudioStreamMP3> WineAudio { get; set; } = [];
+    private static IReadOnlyList<AudioStreamMP3> ShoeAudio { get; set; } = [];
 
     internal static void Load(Assembly assembly)
     {
         FlowerIcon = LoadTexture(assembly, $"{ResourcePrefix}.Image.flower.egg.png");
         EggIcon = LoadTexture(assembly, $"{ResourcePrefix}.Image.egg.egg.png");
+        WineIcon = LoadTexture(assembly, $"{ResourcePrefix}.Image.wine.shoe.png");
+        ShoeIcon = LoadTexture(assembly, $"{ResourcePrefix}.Image.shoe.shoe.png");
         FlowerStar = LoadTexture(assembly, $"{ResourcePrefix}.Image.flower.star.png");
-        FlowerFrames = LoadFrames(assembly, "flower");
-        EggFrames = LoadFrames(assembly, "egg");
-        FlowerAudio =
-        [
-            LoadAudio(assembly, $"{ResourcePrefix}.Audio.flower1.mp3"),
-            LoadAudio(assembly, $"{ResourcePrefix}.Audio.flower2.mp3")
-        ];
-        EggAudio =
-        [
-            LoadAudio(assembly, $"{ResourcePrefix}.Audio.egg1.mp3"),
-            LoadAudio(assembly, $"{ResourcePrefix}.Audio.egg2.mp3")
-        ];
+        WineRose = LoadTexture(assembly, $"{ResourcePrefix}.Image.wine.egg.png");
+        WineJugSecondary = LoadTexture(assembly, $"{ResourcePrefix}.Image.wine.shoe_s.png");
+        ShoeEgg = LoadTexture(assembly, $"{ResourcePrefix}.Image.shoe.egg.png");
+        ShoeSecondary = LoadTexture(assembly, $"{ResourcePrefix}.Image.shoe.shoe_s.png");
+        FlowerFrames = LoadFrames(assembly, "flower", "egg", 1, 3);
+        EggFrames = LoadFrames(assembly, "egg", "egg", 1, 3);
+        WineBurstFrames = LoadFrames(assembly, "wine", "egg", 0, 18);
+        ShoeBreakFrames = LoadFrames(assembly, "shoe", "egg", 1, 8);
+        HitFrames = LoadFrames(assembly, "shoe", "hit", 1, 10);
+        FlowerAudio = LoadAudioPair(assembly, "flower");
+        EggAudio = LoadAudioPair(assembly, "egg");
+        WineAudio = LoadAudioPair(assembly, "wine");
+        ShoeAudio = LoadAudioPair(assembly, "shoe");
     }
 
-    internal static Texture2D GetIcon(GiftAction action)
+    internal static Texture2D GetIcon(GiftAction action) => action switch
     {
-        return action == GiftAction.Flower ? FlowerIcon : EggIcon;
+        GiftAction.Flower => FlowerIcon,
+        GiftAction.Egg => EggIcon,
+        GiftAction.Wine => WineIcon,
+        GiftAction.Shoe => ShoeIcon,
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown gift action.")
+    };
+
+    internal static void PlayActionAudio(GiftAction action, byte effectSeed)
+    {
+        var cue = action switch
+        {
+            GiftAction.Flower => GiftAudioCue.FlowerImpact,
+            GiftAction.Egg => GiftAudioCue.EggImpact,
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action,
+                "Long-form gift actions play audio from their animation timeline.")
+        };
+        PlayCue(cue, effectSeed);
     }
 
-    internal static void PlayAudio(GiftAction action, byte variant)
+    internal static void PlayCue(GiftAudioCue cue, byte variant = 0)
     {
         if (!WotkEffectsConfig.GiftAudioEnabled)
         {
             return;
         }
 
-        var streams = action == GiftAction.Flower ? FlowerAudio : EggAudio;
-        if (streams.Count == 0)
+        var (streams, index) = cue switch
         {
-            return;
-        }
+            GiftAudioCue.FlowerImpact => (FlowerAudio, variant & 1),
+            GiftAudioCue.EggImpact => (EggAudio, variant & 1),
+            GiftAudioCue.WinePrelude => (WineAudio, 0),
+            GiftAudioCue.WineFinale => (WineAudio, 1),
+            GiftAudioCue.ShoeLaunch => (ShoeAudio, 0),
+            GiftAudioCue.ShoeImpact => (ShoeAudio, 1),
+            _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "Unknown gift audio cue.")
+        };
 
-        var game = NGame.Instance;
-        if (game is null)
+        if (streams.Count == 0 || NGame.Instance is not { } game)
         {
             return;
         }
 
         var player = AudioPlayers.FirstOrDefault(candidate =>
             GodotObject.IsInstanceValid(candidate) && !candidate.Playing);
-
         if (player is null)
         {
             player = new AudioStreamPlayer
@@ -76,19 +118,27 @@ internal static class GiftAssets
             AudioPlayers.Add(player);
         }
 
-        player.Stream = streams[variant % streams.Count];
+        player.Stream = streams[index % streams.Count];
         player.Play();
     }
 
-    private static IReadOnlyList<Texture2D> LoadFrames(Assembly assembly, string directory)
+    private static IReadOnlyList<Texture2D> LoadFrames(
+        Assembly assembly, string directory, string prefix, int first, int last)
     {
-        return
-        [
-            LoadTexture(assembly, $"{ResourcePrefix}.Image.{directory}.egg1.png"),
-            LoadTexture(assembly, $"{ResourcePrefix}.Image.{directory}.egg2.png"),
-            LoadTexture(assembly, $"{ResourcePrefix}.Image.{directory}.egg3.png")
-        ];
+        var frames = new List<Texture2D>(last - first + 1);
+        for (var index = first; index <= last; index++)
+        {
+            frames.Add(LoadTexture(assembly,
+                $"{ResourcePrefix}.Image.{directory}.{prefix}{index}.png"));
+        }
+        return frames;
     }
+
+    private static IReadOnlyList<AudioStreamMP3> LoadAudioPair(Assembly assembly, string prefix) =>
+    [
+        LoadAudio(assembly, $"{ResourcePrefix}.Audio.{prefix}1.mp3"),
+        LoadAudio(assembly, $"{ResourcePrefix}.Audio.{prefix}2.mp3")
+    ];
 
     private static Texture2D LoadTexture(Assembly assembly, string resourceName)
     {
@@ -99,7 +149,6 @@ internal static class GiftAssets
         {
             throw new InvalidDataException($"'{resourceName}' is not a valid PNG image ({error}).");
         }
-
         return ImageTexture.CreateFromImage(image);
     }
 

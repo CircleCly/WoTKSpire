@@ -32,9 +32,9 @@ internal sealed class WotkEffectsConfig : SimpleModConfig
 
     public override void SetupConfigUI(Control optionContainer)
     {
-        AddSection(optionContainer, "送花 / 砸蛋");
-        AddToggle(optionContainer, nameof(GiftAudioEnabled), "播放送花和砸蛋音效");
-        AddToggle(optionContainer, nameof(GiftVisualEffectsEnabled), "显示送花和砸蛋视觉效果");
+        AddSection(optionContainer, "快捷效果");
+        AddToggle(optionContainer, nameof(GiftAudioEnabled), "播放快捷效果音频");
+        AddToggle(optionContainer, nameof(GiftVisualEffectsEnabled), "显示快捷效果动画");
 
         AddSection(optionContainer, "结束回合 Ping");
         AddToggle(optionContainer, nameof(EndTurnPingVoiceEnabled), "播放催促语音");

@@ -18,8 +18,12 @@ internal sealed partial class GiftController : Control
     private VBoxContainer _dock = null!;
     private Button _flowerButton = null!;
     private Button _eggButton = null!;
+    private Button _wineButton = null!;
+    private Button _shoeButton = null!;
     private Label _flowerHotkeyLabel = null!;
     private Label _eggHotkeyLabel = null!;
+    private Label _wineHotkeyLabel = null!;
+    private Label _shoeHotkeyLabel = null!;
     private TargetSelectionOverlay _selectionOverlay = null!;
     private TextureRect _selectionCursor = null!;
 
@@ -90,9 +94,9 @@ internal sealed partial class GiftController : Control
             AnchorRight = 0f,
             AnchorBottom = 0.5f,
             OffsetLeft = 10f,
-            OffsetTop = -57f,
+            OffsetTop = -116f,
             OffsetRight = 118f,
-            OffsetBottom = 57f,
+            OffsetBottom = 116f,
             MouseFilter = MouseFilterEnum.Pass,
             Modulate = new Color(1f, 1f, 1f, 0.78f),
             ZIndex = 902
@@ -102,10 +106,16 @@ internal sealed partial class GiftController : Control
 
         var flowerRow = CreateActionRow(GiftAction.Flower, "送花", out _flowerButton, out _flowerHotkeyLabel);
         var eggRow = CreateActionRow(GiftAction.Egg, "砸蛋", out _eggButton, out _eggHotkeyLabel);
+        var wineRow = CreateActionRow(GiftAction.Wine, "送酒杯", out _wineButton, out _wineHotkeyLabel);
+        var shoeRow = CreateActionRow(GiftAction.Shoe, "砸拖鞋", out _shoeButton, out _shoeHotkeyLabel);
         _flowerButton.Pressed += BeginFlowerSelection;
         _eggButton.Pressed += BeginEggSelection;
+        _wineButton.Pressed += BeginWineSelection;
+        _shoeButton.Pressed += BeginShoeSelection;
         _dock.AddChild(flowerRow);
         _dock.AddChild(eggRow);
+        _dock.AddChild(wineRow);
+        _dock.AddChild(shoeRow);
     }
 
     private static HBoxContainer CreateActionRow(
@@ -116,7 +126,7 @@ internal sealed partial class GiftController : Control
     {
         var row = new HBoxContainer
         {
-            Name = action == GiftAction.Flower ? "SendFlowerRow" : "ThrowEggRow",
+            Name = GetActionNodeStem(action) + "Row",
             MouseFilter = MouseFilterEnum.Pass
         };
         row.AddThemeConstantOverride("separation", 6);
@@ -124,8 +134,8 @@ internal sealed partial class GiftController : Control
         button = CreateActionButton(action, tooltip);
         hotkeyLabel = new Label
         {
-            Name = action == GiftAction.Flower ? "FlowerHotkeyLabel" : "EggHotkeyLabel",
-            Text = action == GiftAction.Flower ? "[F]" : "[G]",
+            Name = GetActionNodeStem(action) + "HotkeyLabel",
+            Text = $"[{HotkeyIntegration.GetDefaultKey(action)}]",
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = MouseFilterEnum.Ignore,
             Modulate = new Color(1f, 1f, 1f, 0.9f)
@@ -143,7 +153,7 @@ internal sealed partial class GiftController : Control
     {
         return new Button
         {
-            Name = action == GiftAction.Flower ? "SendFlowerButton" : "ThrowEggButton",
+            Name = GetActionNodeStem(action) + "Button",
             CustomMinimumSize = new Vector2(52f, 52f),
             Icon = GiftAssets.GetIcon(action),
             ExpandIcon = true,
@@ -152,6 +162,15 @@ internal sealed partial class GiftController : Control
             MouseDefaultCursorShape = CursorShape.PointingHand
         };
     }
+
+    private static string GetActionNodeStem(GiftAction action) => action switch
+    {
+        GiftAction.Flower => "SendFlower",
+        GiftAction.Egg => "ThrowEgg",
+        GiftAction.Wine => "SendWine",
+        GiftAction.Shoe => "ThrowShoe",
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown gift action.")
+    };
 
     private void CreateSelectionOverlay()
     {
@@ -189,10 +208,16 @@ internal sealed partial class GiftController : Control
         {
             var flowerKey = inputManager.GetCurrentHotkey(HotkeyIntegration.FlowerAction);
             var eggKey = inputManager.GetCurrentHotkey(HotkeyIntegration.EggAction);
+            var wineKey = inputManager.GetCurrentHotkey(HotkeyIntegration.WineAction);
+            var shoeKey = inputManager.GetCurrentHotkey(HotkeyIntegration.ShoeAction);
             _flowerButton.TooltipText = FormatTooltip("送花", flowerKey);
             _eggButton.TooltipText = FormatTooltip("砸蛋", eggKey);
+            _wineButton.TooltipText = FormatTooltip("送酒杯", wineKey);
+            _shoeButton.TooltipText = FormatTooltip("砸拖鞋", shoeKey);
             _flowerHotkeyLabel.Text = FormatHotkeyLabel(flowerKey);
             _eggHotkeyLabel.Text = FormatHotkeyLabel(eggKey);
+            _wineHotkeyLabel.Text = FormatHotkeyLabel(wineKey);
+            _shoeHotkeyLabel.Text = FormatHotkeyLabel(shoeKey);
         }
     }
 
@@ -223,6 +248,14 @@ internal sealed partial class GiftController : Control
         else if (keyEvent.Keycode == inputManager.GetCurrentHotkey(HotkeyIntegration.EggAction))
         {
             action = GiftAction.Egg;
+        }
+        else if (keyEvent.Keycode == inputManager.GetCurrentHotkey(HotkeyIntegration.WineAction))
+        {
+            action = GiftAction.Wine;
+        }
+        else if (keyEvent.Keycode == inputManager.GetCurrentHotkey(HotkeyIntegration.ShoeAction))
+        {
+            action = GiftAction.Shoe;
         }
 
         if (!action.HasValue)
@@ -328,6 +361,16 @@ internal sealed partial class GiftController : Control
         BeginSelection(GiftAction.Egg);
     }
 
+    private void BeginWineSelection()
+    {
+        BeginSelection(GiftAction.Wine);
+    }
+
+    private void BeginShoeSelection()
+    {
+        BeginSelection(GiftAction.Shoe);
+    }
+
     private void BeginSelection(GiftAction action)
     {
         if (!CanActivate() || IsLocalCooldownActive(Time.GetTicksMsec()))
@@ -389,7 +432,7 @@ internal sealed partial class GiftController : Control
             CommitSelection(new GiftMessage
             {
                 Action = action,
-                AudioVariant = (byte)Random.Shared.Next(2),
+                EffectSeed = (byte)Random.Shared.Next(256),
                 TargetKind = GiftTargetKind.Player,
                 TargetPlayerId = playerId,
                 SourceScreen = GetCurrentScreen()
@@ -406,7 +449,7 @@ internal sealed partial class GiftController : Control
         CommitSelection(new GiftMessage
         {
             Action = action,
-            AudioVariant = (byte)Random.Shared.Next(2),
+            EffectSeed = (byte)Random.Shared.Next(256),
             TargetKind = GiftTargetKind.ScreenPosition,
             NormalizedPosition = NetCursorHelper.GetNormalizedPosition(mousePosition, reactionContainer),
             SourceScreen = GetCurrentScreen()
@@ -443,7 +486,7 @@ internal sealed partial class GiftController : Control
     private void HandleGiftMessage(GiftMessage message, ulong senderId)
     {
         if (_netService is null || senderId == _netService.NetId ||
-            message.Action is < GiftAction.Flower or > GiftAction.Egg ||
+            message.Action is < GiftAction.Flower or > GiftAction.Shoe ||
             message.TargetKind is < GiftTargetKind.ScreenPosition or > GiftTargetKind.Player)
         {
             return;
@@ -454,9 +497,14 @@ internal sealed partial class GiftController : Control
 
     private void PlayMessage(GiftMessage message, ulong senderId, bool isLocal)
     {
-        GiftAssets.PlayAudio(message.Action, message.AudioVariant);
+        var isLongEffect = message.Action is GiftAction.Wine or GiftAction.Shoe;
+        if (!isLongEffect)
+        {
+            GiftAssets.PlayActionAudio(message.Action, message.EffectSeed);
+        }
 
-        if (!WotkEffectsConfig.GiftVisualEffectsEnabled)
+        if (!WotkEffectsConfig.GiftVisualEffectsEnabled &&
+            (!isLongEffect || !WotkEffectsConfig.GiftAudioEnabled))
         {
             return;
         }
@@ -486,7 +534,20 @@ internal sealed partial class GiftController : Control
             compact = true;
         }
 
-        GiftEffect.Spawn(reactionContainer, message.Action, start, target, compact);
+        if (isLongEffect)
+        {
+            LongGiftEffect.Spawn(
+                reactionContainer,
+                message.Action,
+                start,
+                target,
+                compact,
+                message.EffectSeed);
+        }
+        else
+        {
+            GiftEffect.Spawn(reactionContainer, message.Action, start, target, compact);
+        }
     }
 
     private bool IsLocalCooldownActive(ulong now)
