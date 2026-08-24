@@ -111,7 +111,7 @@ dotnet build WotkEffects.csproj -c Release -t:PackageWorkshop
 ModUploader.exe upload -w "<本仓库绝对路径>/workshop"
 ```
 
-首次上传默认设为私密，确认依赖、说明、封面与实际游戏效果后再在 `workshop/workshop.json` 中改为 `public`。详细检查清单见 [`workshop/README.md`](workshop/README.md)。
+当前发布工作区默认使用 `public` 可见性；上传前仍应完成依赖、说明、封面和实际游戏效果检查。详细检查清单见 [`workshop/README.md`](workshop/README.md)。
 
 ## 兼容性说明
 
