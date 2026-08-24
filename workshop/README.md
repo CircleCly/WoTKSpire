@@ -4,6 +4,7 @@
 
 - `workshop.json`：标题、BBCode 说明、标签、可见性和 BaseLib 依赖。
 - `image.png`：512×512 PNG 主预览图，必须小于 1 MB。
+- `bilibili-description.md`：B 站视频标题与简介草稿，发布后补充创意工坊链接。
 - `content/`：上传内容，由 `PackageWorkshop` 生成并被 Git 忽略。
 - `mod_id.txt`：首次上传后由上传器生成并被 Git 忽略；不要把它复制到其他模组工作区。
 

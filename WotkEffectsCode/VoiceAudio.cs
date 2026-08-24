@@ -1,38 +1,49 @@
 using System.Reflection;
 using Godot;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 
 namespace WotkEffects.WotkEffectsCode;
 
 internal static class VoiceAudio
 {
-    private const string AudioResource = "WotkEffects.Assets.Audio.end_turn_ping.mp3";
+    private const string MaleAudioResource = "WotkEffects.Assets.Audio.end_turn_ping_male.mp3";
+    private const string FemaleAudioResource = "WotkEffects.Assets.Audio.end_turn_ping_female.mp3";
 
-    private static AudioStreamMP3? _voice;
+    private static AudioStreamMP3? _maleVoice;
+    private static AudioStreamMP3? _femaleVoice;
     private static AudioStreamPlayer? _player;
 
     internal static void LoadEmbeddedStream(Assembly assembly)
     {
-        using var resource = assembly.GetManifestResourceStream(AudioResource)
-            ?? throw new InvalidOperationException($"Missing embedded resource '{AudioResource}'.");
+        _maleVoice = LoadEmbeddedStream(assembly, MaleAudioResource);
+        _femaleVoice = LoadEmbeddedStream(assembly, FemaleAudioResource);
+    }
+
+    private static AudioStreamMP3 LoadEmbeddedStream(Assembly assembly, string resourceName)
+    {
+        using var resource = assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Missing embedded resource '{resourceName}'.");
         using var memory = new MemoryStream();
         resource.CopyTo(memory);
 
-        _voice = AudioStreamMP3.LoadFromBuffer(memory.ToArray())
-            ?? throw new InvalidDataException($"'{AudioResource}' is not a valid MP3 stream.");
-        _voice.Loop = false;
+        var voice = AudioStreamMP3.LoadFromBuffer(memory.ToArray())
+            ?? throw new InvalidDataException($"'{resourceName}' is not a valid MP3 stream.");
+        voice.Loop = false;
+        return voice;
     }
 
-    internal static void Play()
+    internal static void Play(CharacterModel character)
     {
         if (!WotkEffectsConfig.EndTurnPingVoiceEnabled)
         {
             return;
         }
 
-        if (_voice is null)
+        var voice = WotkEffectsConfig.UsesFemaleVoice(character) ? _femaleVoice : _maleVoice;
+        if (voice is null)
         {
-            MainFile.Logger.Error("The ping voice asset was not loaded.");
+            MainFile.Logger.Error("The selected ping voice asset was not loaded.");
             return;
         }
 
@@ -54,7 +65,7 @@ internal static class VoiceAudio
         }
 
         _player.Stop();
-        _player.Stream = _voice;
+        _player.Stream = voice;
         _player.Play();
     }
 }
