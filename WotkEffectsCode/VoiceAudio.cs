@@ -13,6 +13,7 @@ internal static class VoiceAudio
     private static AudioStreamMP3? _maleVoice;
     private static AudioStreamMP3? _femaleVoice;
     private static AudioStreamPlayer? _player;
+    private static ulong? _lastPlayedAtMilliseconds;
 
     internal static void LoadEmbeddedStream(Assembly assembly)
     {
@@ -47,6 +48,14 @@ internal static class VoiceAudio
             return;
         }
 
+        var now = Time.GetTicksMsec();
+        if (_lastPlayedAtMilliseconds is { } lastPlayedAt
+            && now >= lastPlayedAt
+            && now - lastPlayedAt < WotkEffectsConfig.VoiceCooldownMilliseconds)
+        {
+            return;
+        }
+
         if (_player is null || !GodotObject.IsInstanceValid(_player))
         {
             var game = NGame.Instance;
@@ -67,5 +76,6 @@ internal static class VoiceAudio
         _player.Stop();
         _player.Stream = voice;
         _player.Play();
+        _lastPlayedAtMilliseconds = now;
     }
 }

@@ -30,6 +30,7 @@
 - 是否播放四种快捷效果的音频。
 - 是否显示四种快捷效果的动画。
 - 是否播放结束回合 Ping 的催促语音。
+- 催促语音最小触发间隔：`1000–10000ms`，步进 `100ms`，默认 `1000ms`。游戏原生 Ping 本身最快每秒触发一次，因此不会低于 `1000ms`。
 - 每个当前已注册可玩角色的催促声线（男声/女声）；其他模组添加的角色也会自动列出。默认按角色的性别元数据判断，中性角色默认男声。
 - 快捷效果防刷屏间隔：`0–5000ms`，步进 `25ms`，默认 `200ms`。
 
@@ -77,7 +78,7 @@ dotnet build WotkEffects.csproj -c Release -t:PackageMod
 ```
 
 第二条命令在 `artifacts/WotkEffects/` 生成可安装目录，其中包含 DLL、
-manifest、许可证、第三方声明和 `WotkEffects-source-v0.5.0.zip` 完整对应源码。
+manifest、许可证、第三方声明和 `WotkEffects-source-v0.5.1.zip` 完整对应源码。
 可以将该目录复制到游戏的 `mods/` 文件夹，或显式执行：
 
 ```bash

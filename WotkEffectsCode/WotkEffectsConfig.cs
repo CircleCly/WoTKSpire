@@ -24,8 +24,14 @@ internal sealed class WotkEffectsConfig : SimpleModConfig
 
     public static string CharacterVoiceProfilesJson { get; set; } = "{}";
 
+    [ConfigSlider(1000, 10000, 100, Format = "{0:0} ms")]
+    public static int EndTurnPingVoiceCooldownMilliseconds { get; set; } = 1000;
+
     [ConfigSlider(0, 5000, 25, Format = "{0:0} ms")]
     public static int SpamCooldownMilliseconds { get; set; } = 200;
+
+    internal static ulong VoiceCooldownMilliseconds =>
+        (ulong)Math.Clamp(EndTurnPingVoiceCooldownMilliseconds, 1000, 10000);
 
     internal static ulong CooldownMilliseconds =>
         (ulong)Math.Clamp(SpamCooldownMilliseconds, 0, 5000);
@@ -38,6 +44,7 @@ internal sealed class WotkEffectsConfig : SimpleModConfig
 
         AddSection(optionContainer, "结束回合 Ping");
         AddToggle(optionContainer, nameof(EndTurnPingVoiceEnabled), "播放催促语音");
+        AddSlider(optionContainer, nameof(EndTurnPingVoiceCooldownMilliseconds), "催促语音最小间隔");
         AddCharacterVoiceOptions(optionContainer);
 
         AddSection(optionContainer, "防刷屏");

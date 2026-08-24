@@ -10,7 +10,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
-    <ModVersion>v0.5.0</ModVersion>
+    <ModVersion>v0.5.1</ModVersion>
     <ModPackageDir>$(MSBuildProjectDirectory)/artifacts/WotkEffects</ModPackageDir>
     <ModSourceStagingDir>$(BaseIntermediateOutputPath)source-package</ModSourceStagingDir>
     <ModSourceArchive>$(ModPackageDir)/WotkEffects-source-$(ModVersion).zip</ModSourceArchive>
@@ -86,8 +86,10 @@
     </PropertyGroup>
     <ItemGroup>
       <WorkshopModFiles Include="$(MSBuildProjectDirectory)/artifacts/WotkEffects/*" />
+      <OldWorkshopSourceArchives Include="$(WorkshopContentDir)/WotkEffects-source-*.zip" />
     </ItemGroup>
     <MakeDir Directories="$(WorkshopContentDir)" />
+    <Delete Files="@(OldWorkshopSourceArchives)" />
     <Copy SourceFiles="@(WorkshopModFiles)" DestinationFolder="$(WorkshopContentDir)" />
   </Target>
 </Project>

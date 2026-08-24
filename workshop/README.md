@@ -22,7 +22,7 @@
    如果自动发现到了旧的 Steam 安装记录，请传入 `-p:Sts2Path="<当前游戏安装目录>"`，或在仓库根目录配置被 Git 忽略的 `Directory.Build.props`。
 
 4. 检查 `workshop/content/` 包含 `WotkEffects.dll`、`WotkEffects.json`、
-   `LICENSE`、`THIRD_PARTY_NOTICES.md` 与 `WotkEffects-source-v0.5.0.zip`；
+   `LICENSE`、`THIRD_PARTY_NOTICES.md` 与 `WotkEffects-source-v0.5.1.zip`；
    解压源码包确认不存在本机 `Directory.Build.props`、缓存或构建产物。
 5. 保持 Steam 客户端开启并登录，在官方 Mod Uploader 目录执行：
 
