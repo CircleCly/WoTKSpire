@@ -61,6 +61,12 @@
 重新分发；完整来源与文件清单见 `THIRD_PARTY_NOTICES.md`。本项目整体采用
 GNU GPL version 3 only（SPDX：`GPL-3.0-only`），完整条款见 `LICENSE`。
 
+本模组的完整对应源码托管于 GitHub：
+
+- 项目主页：https://github.com/CircleCly/WoTKSpire
+- v0.5.1 对应源码：https://github.com/CircleCly/WoTKSpire/tree/v0.5.1
+- v0.5.1 源码下载：https://github.com/CircleCly/WoTKSpire/archive/refs/tags/v0.5.1.zip
+
 ## 开发与构建
 
 要求：
@@ -78,19 +84,20 @@ dotnet build WotkEffects.csproj -c Release -t:PackageMod
 ```
 
 第二条命令在 `artifacts/WotkEffects/` 生成可安装目录，其中包含 DLL、
-manifest、许可证、第三方声明和 `WotkEffects-source-v0.5.1.zip` 完整对应源码。
+manifest、许可证和第三方声明。与二进制精确对应的源码由上面的 GitHub 版本标签提供。
 可以将该目录复制到游戏的 `mods/` 文件夹，或显式执行：
 
 ```bash
 dotnet build WotkEffects.csproj -c Release -t:DeployMod
 ```
 
+发布新的二进制版本前，必须先提交并推送同版本 Git 标签，确保对应源码可公开下载。
 安装辅助脚本和 Mod Uploader 可执行文件不属于重建模组所需的最小源码集合，因此不纳入仓库。
 
 ## Steam 创意工坊
 
 仓库中的 `workshop/` 是官方 Mod Uploader 可直接使用的工作区。执行以下命令会将
-DLL、manifest、授权文件和对应源码包放入被 Git 忽略的 `workshop/content/`：
+DLL、manifest、许可证和第三方声明放入被 Git 忽略的 `workshop/content/`：
 
 ```bash
 dotnet build WotkEffects.csproj -c Release -t:PackageWorkshop

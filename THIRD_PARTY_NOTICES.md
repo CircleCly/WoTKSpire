@@ -1,5 +1,18 @@
 # Third-Party Notices
 
+## Corresponding source for WotkEffects v0.5.1
+
+The complete corresponding source for the Workshop binary is available at no
+charge from:
+
+- Repository: https://github.com/CircleCly/WoTKSpire
+- Exact source tag: https://github.com/CircleCly/WoTKSpire/tree/v0.5.1
+- Source archive: https://github.com/CircleCly/WoTKSpire/archive/refs/tags/v0.5.1.zip
+
+The tagged repository includes the mod code, redistributed audiovisual assets,
+project files, build configuration example, license, and third-party notices
+needed to rebuild this version.
+
 ## FreeKill v0.5.19
 
 This project redistributes unmodified audiovisual assets from FreeKill v0.5.19

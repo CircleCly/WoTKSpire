@@ -12,8 +12,10 @@
 
 1. 确认 `WotkEffects.json` 与 `workshop/workshop.json` 中的版本说明和依赖一致。
 2. 核对根目录 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；花、蛋、酒杯和拖鞋素材来自
-   GPLv3 的 FreeKill v0.5.19，不得漏传许可证或对应源码。
-3. 生成上传内容：
+   GPLv3 的 FreeKill v0.5.19，不得漏传许可证或对应源码地址。
+3. 确认与 manifest 版本相同的 GitHub 标签已经公开：
+   https://github.com/CircleCly/WoTKSpire/tree/v0.5.1
+4. 生成上传内容：
 
    ```bash
    dotnet build WotkEffects.csproj -c Release -t:PackageWorkshop
@@ -21,19 +23,18 @@
 
    如果自动发现到了旧的 Steam 安装记录，请传入 `-p:Sts2Path="<当前游戏安装目录>"`，或在仓库根目录配置被 Git 忽略的 `Directory.Build.props`。
 
-4. 检查 `workshop/content/` 包含 `WotkEffects.dll`、`WotkEffects.json`、
-   `LICENSE`、`THIRD_PARTY_NOTICES.md` 与 `WotkEffects-source-v0.5.1.zip`；
-   解压源码包确认不存在本机 `Directory.Build.props`、缓存或构建产物。
-5. 保持 Steam 客户端开启并登录，在官方 Mod Uploader 目录执行：
+5. 检查 `workshop/content/` 只包含 `WotkEffects.dll`、`WotkEffects.json`、
+   `LICENSE` 与 `THIRD_PARTY_NOTICES.md`。对应源码从 GitHub 的同版本标签下载。
+6. 保持 Steam 客户端开启并登录，在官方 Mod Uploader 目录执行：
 
    ```bash
    ModUploader.exe upload -w "E:/Games/SlayTheSpire2Modding/wotk-effects/workshop"
    ```
 
-6. 首次上传保持 `visibility` 为 `private`。订阅自己的私密条目，在 v0.111.0
+7. 首次上传保持 `visibility` 为 `private`。订阅自己的私密条目，在 v0.111.0
    测试版分别验证单人、主机和客户端的 F/G/H/J、完整长演出、同步散布及音频/视觉开关。
-7. 确认 Workshop 自动挂接 BaseLib 依赖、封面显示正常且配置页可用后，再将可见性改为 `public` 并重新上传。
-8. 后续更新不要删除 `mod_id.txt`；修改 `changeNote` 后重新打包和上传。
+8. 确认 Workshop 自动挂接 BaseLib 依赖、封面显示正常且配置页可用后，再将可见性改为 `public` 并重新上传。
+9. 后续更新不要删除 `mod_id.txt`；修改 `changeNote`、源码链接和版本标签后重新打包和上传。
 
 ## 封面信息
 

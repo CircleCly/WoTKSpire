@@ -10,10 +10,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
-    <ModVersion>v0.5.1</ModVersion>
     <ModPackageDir>$(MSBuildProjectDirectory)/artifacts/WotkEffects</ModPackageDir>
-    <ModSourceStagingDir>$(BaseIntermediateOutputPath)source-package</ModSourceStagingDir>
-    <ModSourceArchive>$(ModPackageDir)/WotkEffects-source-$(ModVersion).zip</ModSourceArchive>
   </PropertyGroup>
 
   <ItemGroup Condition="Exists('$(Sts2DataDir)')">
@@ -45,30 +42,13 @@
            Condition="'$(BaseLibPath)' == '' Or !Exists('$(BaseLibPath)')" />
   </Target>
 
-  <Target Name="PackageSource">
-    <RemoveDir Directories="$(ModSourceStagingDir)" />
-    <MakeDir Directories="$(ModSourceStagingDir);$(ModPackageDir)" />
+  <Target Name="PackageMod" DependsOnTargets="Build">
+    <MakeDir Directories="$(ModPackageDir)" />
     <ItemGroup>
-      <ModSourceFiles Include="WotkEffectsCode/**/*.cs" />
-      <ModSourceFiles Include="Assets/**/*" />
-      <ModSourceFiles Include="WotkEffects.csproj;WotkEffects.sln;WotkEffects.json" />
-      <ModSourceFiles Include="project.godot;global.json" />
-      <ModSourceFiles Include="Directory.Build.props.example;Sts2PathDiscovery.props" />
-      <ModSourceFiles Include="README.md;LICENSE;THIRD_PARTY_NOTICES.md" />
       <OldSourceArchives Include="$(ModPackageDir)/WotkEffects-source-*.zip" />
     </ItemGroup>
-    <Delete Files="@(OldSourceArchives)" />
-    <Copy SourceFiles="@(ModSourceFiles)"
-          DestinationFiles="@(ModSourceFiles->'$(ModSourceStagingDir)/%(Identity)')" />
-    <ZipDirectory SourceDirectory="$(ModSourceStagingDir)"
-                  DestinationFile="$(ModSourceArchive)"
-                  Overwrite="true" />
-  </Target>
-
-  <Target Name="PackageMod" DependsOnTargets="Build;PackageSource">
-    <MakeDir Directories="$(ModPackageDir)" />
-    <Delete Files="$(ModPackageDir)/$(TargetName).pdb" />
-    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/WotkEffects.json;$(MSBuildProjectDirectory)/LICENSE;$(MSBuildProjectDirectory)/THIRD_PARTY_NOTICES.md;$(ModSourceArchive)"
+    <Delete Files="$(ModPackageDir)/$(TargetName).pdb;@(OldSourceArchives)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/WotkEffects.json;$(MSBuildProjectDirectory)/LICENSE;$(MSBuildProjectDirectory)/THIRD_PARTY_NOTICES.md"
           DestinationFolder="$(ModPackageDir)" />
   </Target>
 
