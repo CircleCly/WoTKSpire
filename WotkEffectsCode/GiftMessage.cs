@@ -14,7 +14,8 @@ internal enum GiftAction : byte
 internal enum GiftTargetKind : byte
 {
     ScreenPosition = 0,
-    Player = 1
+    Player = 1,
+    Creature = 2
 }
 
 // Plain protocol data only. This type intentionally does not implement INetMessage,
@@ -25,4 +26,6 @@ internal readonly record struct GiftMessage(
     GiftTargetKind TargetKind,
     ulong TargetPlayerId,
     Vector2 NormalizedPosition,
-    NetScreenType SourceScreen);
+    NetScreenType SourceScreen,
+    uint TargetCombatId = 0,
+    ulong TargetCombatScope = 0);

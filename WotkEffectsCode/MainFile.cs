@@ -6,7 +6,9 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
 
 namespace WotkEffects.WotkEffectsCode;
@@ -37,6 +39,16 @@ public partial class MainFile : Node
                 nameof(EndTurnPingPatch.AfterPingDialogueCreated));
             PatchPostfix(harmony, typeof(NGame), nameof(NGame._Ready), typeof(GameUiPatches),
                 nameof(GameUiPatches.AfterGameReady));
+            PatchPostfix(harmony, typeof(NMultiplayerPlayerState), nameof(NMultiplayerPlayerState._Ready),
+                typeof(GameUiPatches), nameof(GameUiPatches.AfterPlayerStateReady));
+            PatchPostfix(harmony, typeof(NMultiplayerPlayerState), nameof(NMultiplayerPlayerState._ExitTree),
+                typeof(GameUiPatches), nameof(GameUiPatches.AfterPlayerStateExit));
+            PatchPostfix(harmony, typeof(NCreature), nameof(NCreature._Ready),
+                typeof(GameUiPatches), nameof(GameUiPatches.AfterCreatureReady));
+            PatchPostfix(harmony, typeof(NCreature), nameof(NCreature._ExitTree),
+                typeof(GameUiPatches), nameof(GameUiPatches.AfterCreatureExit));
+            PatchPostfix(harmony, typeof(NCreatureStateDisplay), nameof(NCreatureStateDisplay.SetCreatureBounds),
+                typeof(GameUiPatches), nameof(GameUiPatches.AfterCreatureBoundsUpdated));
             PatchPostfix(harmony, typeof(NInputSettingsEntry), nameof(NInputSettingsEntry._Ready),
                 typeof(GameUiPatches), nameof(GameUiPatches.AfterInputEntryReady));
             PatchPostfix(harmony, typeof(NInputManager), nameof(NInputManager.ResetToDefaults),
