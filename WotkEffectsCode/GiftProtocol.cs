@@ -9,9 +9,10 @@ internal enum GiftPacketKind : byte { Hello = 1, HelloAck = 2, Gift = 3 }
 internal static class GiftProtocol
 {
     internal const uint Magic = 0x574F544B; // WOTK
-    internal const byte Version = 1;
+    internal const byte Version = 2;
     internal const int HeaderLength = 30;
     internal const int GiftPacketLength = 42;
+    internal const int CreatureGiftPacketLength = 46;
     internal const int HelloAckPacketLength = 46;
     internal const int MaxPacketLength = 64;
 
@@ -25,7 +26,8 @@ internal static class GiftProtocol
 
     internal static byte[] EncodeGift(GiftMessage gift, Guid senderSession, ulong sequence)
     {
-        var packet = CreateHeader(GiftPacketKind.Gift, senderSession, sequence, GiftPacketLength - HeaderLength);
+        var packetLength = gift.TargetKind == GiftTargetKind.Creature ? CreatureGiftPacketLength : GiftPacketLength;
+        var packet = CreateHeader(GiftPacketKind.Gift, senderSession, sequence, packetLength - HeaderLength);
         packet[30] = (byte)gift.Action;
         packet[31] = gift.EffectSeed;
         packet[32] = (byte)gift.TargetKind;
@@ -33,6 +35,11 @@ internal static class GiftProtocol
         if (gift.TargetKind == GiftTargetKind.Player)
         {
             BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(34, 8), gift.TargetPlayerId);
+        }
+        else if (gift.TargetKind == GiftTargetKind.Creature)
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(34, 4), gift.TargetCombatId);
+            BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(38, 8), gift.TargetCombatScope);
         }
         else
         {
@@ -61,7 +68,8 @@ internal static class GiftProtocol
     internal static bool TryDecodeGift(byte[] packet, out GiftMessage gift)
     {
         gift = default;
-        if (packet.Length != GiftPacketLength || !TryReadHeader(packet, out var kind, out _, out var sequence) ||
+        if ((packet.Length != GiftPacketLength && packet.Length != CreatureGiftPacketLength) ||
+            !TryReadHeader(packet, out var kind, out _, out var sequence) ||
             kind != GiftPacketKind.Gift || sequence == 0)
             return false;
 
@@ -69,17 +77,29 @@ internal static class GiftProtocol
         var targetKind = (GiftTargetKind)packet[32];
         var screen = (NetScreenType)packet[33];
         if (action is < GiftAction.Flower or > GiftAction.Shoe ||
-            targetKind is < GiftTargetKind.ScreenPosition or > GiftTargetKind.Player ||
+            targetKind is < GiftTargetKind.ScreenPosition or > GiftTargetKind.Creature ||
             !Enum.IsDefined(screen)) return false;
 
         if (targetKind == GiftTargetKind.Player)
         {
+            if (packet.Length != GiftPacketLength) return false;
             var targetId = BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(34, 8));
             if (targetId == 0) return false;
             gift = new GiftMessage(action, packet[31], targetKind, targetId, default, screen);
             return true;
         }
 
+        if (targetKind == GiftTargetKind.Creature)
+        {
+            if (packet.Length != CreatureGiftPacketLength) return false;
+            var combatId = BinaryPrimitives.ReadUInt32LittleEndian(packet.AsSpan(34, 4));
+            var combatScope = BinaryPrimitives.ReadUInt64LittleEndian(packet.AsSpan(38, 8));
+            if (combatScope == 0) return false;
+            gift = new GiftMessage(action, packet[31], targetKind, 0, default, screen, combatId, combatScope);
+            return true;
+        }
+
+        if (packet.Length != GiftPacketLength) return false;
         var x = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(34, 4)));
         var y = BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(38, 4)));
         if (!float.IsFinite(x) || !float.IsFinite(y) || x < -0.25f || x > 1.25f || y < -0.25f || y > 1.25f)

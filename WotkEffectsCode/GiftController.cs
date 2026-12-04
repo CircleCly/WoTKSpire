@@ -308,6 +308,7 @@ internal sealed partial class GiftController : Control
     {
         var available = CanActivate();
         _dock.Visible = available || _pendingAction.HasValue;
+        UpdateTargetButtonAvailability(available);
         if (!available && _pendingAction.HasValue)
         {
             CancelSelection();
@@ -442,7 +443,7 @@ internal sealed partial class GiftController : Control
     private void CommitSelection(GiftMessage message)
     {
         var now = Time.GetTicksMsec();
-        if (IsLocalCooldownActive(now))
+        if (IsLocalCooldownActive(now) || !IsGiftTargetValid(message))
         {
             CancelSelection();
             return;
@@ -460,7 +461,8 @@ internal sealed partial class GiftController : Control
     {
         if (_netService is null || senderId == _netService.NetId ||
             message.Action is < GiftAction.Flower or > GiftAction.Shoe ||
-            message.TargetKind is < GiftTargetKind.ScreenPosition or > GiftTargetKind.Player)
+            message.TargetKind is < GiftTargetKind.ScreenPosition or > GiftTargetKind.Creature ||
+            !IsGiftTargetValid(message))
         {
             return;
         }
@@ -495,6 +497,13 @@ internal sealed partial class GiftController : Control
         if (message.TargetKind == GiftTargetKind.Player)
         {
             target = ResolvePlayerPosition(message.TargetPlayerId) ?? start;
+            compact = target == start;
+        }
+        else if (message.TargetKind == GiftTargetKind.Creature)
+        {
+            target = TryResolveCreatureTarget(message, out var creatureNode)
+                ? creatureNode.VfxSpawnPosition
+                : start;
             compact = target == start;
         }
         else if (message.SourceScreen == GetCurrentScreen())
