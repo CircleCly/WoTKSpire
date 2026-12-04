@@ -2,16 +2,16 @@
   "id": "WotkEffects",
   "name": "三国杀快捷效果",
   "author": "wotk-effects contributors",
-  "description": "增加结束回合催促语音，以及可联机同步的送花、砸蛋、送酒杯和砸拖鞋快捷消息。",
-  "version": "v0.5.1",
-  "min_game_version": "0.111.0",
+  "description": "增加结束回合催促语音，以及四种礼物效果；Steam 房间内兼容安装者可独立同步。",
+  "version": "v0.5.2",
+  "min_game_version": "0.113.0",
   "has_pck": false,
   "has_dll": true,
   "dependencies": [
     {
       "id": "BaseLib",
-      "min_version": "v3.4.5"
+      "min_version": "v3.4.8"
     }
   ],
-  "affects_gameplay": true
+  "affects_gameplay": false
 }

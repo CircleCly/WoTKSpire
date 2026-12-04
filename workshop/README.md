@@ -31,8 +31,8 @@
    ModUploader.exe upload -w "E:/Games/SlayTheSpire2Modding/wotk-effects/workshop"
    ```
 
-7. 保持 `visibility` 为 `public`。上传前在 v0.111.0 测试版分别验证单人、主机和客户端的
-   F/G/H/J、完整长演出、同步散布及音频/视觉开关。
+7. 保持 `visibility` 为 `public`。上传前按根目录 README 的 Steam 混装矩阵验证单人、未安装房主、
+   双安装客户端、全员安装、断线重连、跨页面及独立音画设置；ENet 仅验证本地效果。
 8. 确认 Workshop 自动挂接 BaseLib 依赖、封面显示正常且配置页可用后再上传。
 9. 后续更新不要删除 `mod_id.txt`；修改 `changeNote`、源码链接和版本标签后重新打包和上传。
 

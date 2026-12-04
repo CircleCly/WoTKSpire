@@ -29,6 +29,7 @@ internal sealed partial class GiftController : Control
 
     private GiftAction? _pendingAction;
     private INetGameService? _netService;
+    private SteamGiftTransport? _steamTransport;
     private ulong _lastLocalSendAt;
     private bool _hasSentLocally;
     private bool _inputMappingsReady;
@@ -41,6 +42,7 @@ internal sealed partial class GiftController : Control
 
         CreateSelectionOverlay();
         CreateDock();
+        _steamTransport = new SteamGiftTransport();
         SetProcess(true);
         SetProcessInput(true);
     }
@@ -48,6 +50,8 @@ internal sealed partial class GiftController : Control
     public override void _ExitTree()
     {
         CancelSelection();
+        _steamTransport?.Dispose();
+        _steamTransport = null;
         UnbindNetworking();
     }
 
@@ -56,6 +60,7 @@ internal sealed partial class GiftController : Control
         _ = delta;
         EnsureInputBindings();
         UpdateNetworkingBinding();
+        _steamTransport?.Update(_netService, HandleGiftMessage);
         UpdateAvailability();
 
         if (_pendingAction.HasValue)
@@ -286,7 +291,6 @@ internal sealed partial class GiftController : Control
             return;
         }
 
-        current.RegisterMessageHandler<GiftMessage>(HandleGiftMessage);
         _netService = current;
     }
 
@@ -295,15 +299,6 @@ internal sealed partial class GiftController : Control
         if (_netService is null)
         {
             return;
-        }
-
-        try
-        {
-            _netService.UnregisterMessageHandler<GiftMessage>(HandleGiftMessage);
-        }
-        catch (Exception exception)
-        {
-            MainFile.Logger.Warn($"Could not unregister gift network handler cleanly: {exception.Message}");
         }
 
         _netService = null;
@@ -429,14 +424,8 @@ internal sealed partial class GiftController : Control
                 return;
             }
 
-            CommitSelection(new GiftMessage
-            {
-                Action = action,
-                EffectSeed = (byte)Random.Shared.Next(256),
-                TargetKind = GiftTargetKind.Player,
-                TargetPlayerId = playerId,
-                SourceScreen = GetCurrentScreen()
-            });
+            CommitSelection(new GiftMessage(action, (byte)Random.Shared.Next(256), GiftTargetKind.Player,
+                playerId, default, GetCurrentScreen()));
             return;
         }
 
@@ -446,14 +435,8 @@ internal sealed partial class GiftController : Control
             CancelSelection();
             return;
         }
-        CommitSelection(new GiftMessage
-        {
-            Action = action,
-            EffectSeed = (byte)Random.Shared.Next(256),
-            TargetKind = GiftTargetKind.ScreenPosition,
-            NormalizedPosition = NetCursorHelper.GetNormalizedPosition(mousePosition, reactionContainer),
-            SourceScreen = GetCurrentScreen()
-        });
+        CommitSelection(new GiftMessage(action, (byte)Random.Shared.Next(256), GiftTargetKind.ScreenPosition,
+            0, NetCursorHelper.GetNormalizedPosition(mousePosition, reactionContainer), GetCurrentScreen()));
     }
 
     private void CommitSelection(GiftMessage message)
@@ -469,18 +452,8 @@ internal sealed partial class GiftController : Control
         _hasSentLocally = true;
         CancelSelection();
         PlayMessage(message, _netService?.NetId ?? 0, isLocal: true);
-
-        if (_netService is { Type: not NetGameType.Singleplayer, IsConnected: true })
-        {
-            try
-            {
-                _netService.SendMessage(message);
-            }
-            catch (Exception exception)
-            {
-                MainFile.Logger.Error($"Could not send a gift message: {exception}");
-            }
-        }
+        try { _steamTransport?.Send(message); }
+        catch (Exception exception) { MainFile.Logger.Debug($"Could not synchronize gift: {exception.Message}"); }
     }
 
     private void HandleGiftMessage(GiftMessage message, ulong senderId)

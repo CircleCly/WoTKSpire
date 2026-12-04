@@ -22,6 +22,10 @@
       <HintPath>$(Sts2DataDir)/sts2.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Steamworks.NET">
+      <HintPath>$(Sts2DataDir)/Steamworks.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="BaseLib" Condition="Exists('$(BaseLibPath)')">
       <HintPath>$(BaseLibPath)</HintPath>
       <Private>false</Private>
@@ -29,6 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="tools/**/*.cs" />
     <EmbeddedResource Include="Assets/Audio/*.mp3" />
     <EmbeddedResource Include="Assets/Image/**/*.png" />
     <None Include="WotkEffects.json" CopyToOutputDirectory="PreserveNewest" />
