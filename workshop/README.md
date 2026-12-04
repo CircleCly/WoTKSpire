@@ -13,8 +13,8 @@
 1. 确认 `WotkEffects.json` 与 `workshop/workshop.json` 中的版本说明和依赖一致。
 2. 核对根目录 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`；花、蛋、酒杯和拖鞋素材来自
    GPLv3 的 FreeKill v0.5.19，不得漏传许可证或对应源码地址。
-3. 确认与 manifest 版本相同的 GitHub 标签已经公开：
-   https://github.com/CircleCly/WoTKSpire/tree/v0.5.1
+3. 发布 v0.5.2 前，先合并当前 PR 并公开同版本 GitHub 标签：
+   https://github.com/CircleCly/WoTKSpire/pull/1
 4. 生成上传内容：
 
    ```bash

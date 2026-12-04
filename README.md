@@ -80,7 +80,8 @@ GNU GPL version 3 only（SPDX：`GPL-3.0-only`），完整条款见 `LICENSE`。
 本模组的完整对应源码托管于 GitHub：
 
 - 项目主页：https://github.com/CircleCly/WoTKSpire
-- v0.5.1 对应源码：https://github.com/CircleCly/WoTKSpire/tree/v0.5.1
+- 当前 v0.5.2 改动与验证状态（PR）：https://github.com/CircleCly/WoTKSpire/pull/1
+- 已发布 v0.5.1 源码：https://github.com/CircleCly/WoTKSpire/tree/v0.5.1
 - v0.5.1 源码下载：https://github.com/CircleCly/WoTKSpire/archive/refs/tags/v0.5.1.zip
 
 ## 开发与构建
