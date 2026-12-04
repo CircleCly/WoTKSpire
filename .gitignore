@@ -6,7 +6,10 @@ obj/
 artifacts/
 publish/
 packages/
-tools/
+tools/*
+!tools/protocol-checks/
+!tools/protocol-checks/Program.cs
+!tools/protocol-checks/ProtocolChecks.csproj
 workshop/content/
 workshop/mod_id.txt
 workshop/mod-uploader.log

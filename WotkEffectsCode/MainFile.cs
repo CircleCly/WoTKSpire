@@ -28,6 +28,7 @@ public partial class MainFile : Node
             HotkeyIntegration.RegisterStaticInputs();
 
             var harmony = new Harmony(ModId);
+            PatchConfigTitle(harmony);
             PatchPostfix(
                 harmony,
                 typeof(FlavorSynchronizer),
@@ -55,6 +56,26 @@ public partial class MainFile : Node
         {
             Logger.Error($"Failed to initialize: {exception}");
         }
+    }
+
+    private static void PatchConfigTitle(Harmony harmony)
+    {
+        // BaseLib 3.4.8 falls back to the root namespace when a mod does not provide
+        // a WOTKEFFECTS.mod_title localization entry. This mod has no localization
+        // PCK, so supply the manifest display name directly in the config list.
+        var submenuType = AccessTools.TypeByName("BaseLib.Config.UI.NModConfigSubmenu");
+        var target = submenuType is null
+            ? null
+            : AccessTools.Method(submenuType, "GetModTitle", new[] { typeof(ModConfig) });
+        var prefix = AccessTools.Method(typeof(ModConfigTitlePatch), nameof(ModConfigTitlePatch.GetTitle));
+
+        if (target is null || prefix is null)
+        {
+            Logger.Warn("Could not patch BaseLib's mod config title; the config page will use BaseLib's fallback name.");
+            return;
+        }
+
+        harmony.Patch(target, prefix: new HarmonyMethod(prefix));
     }
 
     private static void PatchPostfix(

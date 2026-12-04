@@ -12,6 +12,7 @@ internal sealed class WotkEffectsConfig : SimpleModConfig
 {
     private const string MaleVoice = "male";
     private const string FemaleVoice = "female";
+    private const string FoolCharacterType = "MegaCrit.Sts2.Core.Models.Characters.Fool";
 
     private static string? _cachedVoiceProfilesJson;
     private static Dictionary<string, string> _cachedVoiceProfiles = new(StringComparer.Ordinal);
@@ -160,7 +161,13 @@ internal sealed class WotkEffectsConfig : SimpleModConfig
         }
 
         // Neutral characters retain the original behavior: only explicitly feminine
-        // characters use the female voice until the player chooses otherwise.
+        // characters use the female voice until the player chooses otherwise. The Fool
+        // is a special neutral character and uses the female voice by default.
+        if (string.Equals(character.GetType().FullName, FoolCharacterType, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         return character.Gender == CharacterGender.Feminine;
     }
 
